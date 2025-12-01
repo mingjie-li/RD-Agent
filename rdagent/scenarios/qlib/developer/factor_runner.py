@@ -42,6 +42,21 @@ class QlibFactorRunner(CachedRunner[QlibFactorExperiment]):
     - results in `mlflow`
     """
 
+    def _get_qlib_config_name(self, exp: QlibFactorExperiment, exist_sota_model_exp: bool) -> str:
+        """
+        Get the qlib config file name based on the experiment.
+        """
+        if any("btc" in task.market.lower() for task in exp.sub_tasks):
+            return "conf_btc.yaml"
+
+        if exist_sota_model_exp:
+            return "conf_combined_factors_sota_model.yaml"
+
+        if len(exp.based_experiments) == 0:
+            return "conf_baseline.yaml"
+        else:
+            return "conf_combined_factors.yaml"
+
     def calculate_information_coefficient(
         self, concat_feature: pd.DataFrame, SOTA_feature_column_size: int, new_feature_columns_size: int
     ) -> pd.DataFrame:
@@ -132,6 +147,9 @@ class QlibFactorRunner(CachedRunner[QlibFactorExperiment]):
                     exist_sota_model_exp = True
                     break
             logger.info(f"Experiment execution ...")
+
+            qlib_config_name = self._get_qlib_config_name(exp, exist_sota_model_exp)
+
             if exist_sota_model_exp:
                 exp.experiment_workspace.inject_files(
                     **{"model.py": sota_model_exp.sub_workspace_list[0].file_dict["model.py"]}
@@ -158,21 +176,18 @@ class QlibFactorRunner(CachedRunner[QlibFactorExperiment]):
 
                 # model + combined factors
                 result, stdout = exp.experiment_workspace.execute(
-                    qlib_config_name="conf_combined_factors_sota_model.yaml", run_env=env_to_use
+                    qlib_config_name=qlib_config_name, run_env=env_to_use
                 )
             else:
                 # LGBM + combined factors
                 result, stdout = exp.experiment_workspace.execute(
-                    qlib_config_name=(
-                        f"conf_baseline.yaml" if len(exp.based_experiments) == 0 else "conf_combined_factors.yaml"
-                    )
+                    qlib_config_name=qlib_config_name
                 )
         else:
             logger.info(f"Experiment execution ...")
+            qlib_config_name = self._get_qlib_config_name(exp, False)
             result, stdout = exp.experiment_workspace.execute(
-                qlib_config_name=(
-                    f"conf_baseline.yaml" if len(exp.based_experiments) == 0 else "conf_combined_factors.yaml"
-                )
+                qlib_config_name=qlib_config_name
             )
 
         if result is None:

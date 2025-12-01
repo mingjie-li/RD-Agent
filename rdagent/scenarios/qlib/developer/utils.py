@@ -44,14 +44,10 @@ def process_factor_data(exp_or_list: List[QlibFactorExperiment] | QlibFactorExpe
                 for message, df in message_and_df_list:
                     # Check if factor generation was successful
                     if df is not None and "datetime" in df.index.names:
-                        time_diff = df.index.get_level_values("datetime").to_series().diff().dropna().unique()
-                        if pd.Timedelta(minutes=1) not in time_diff:
-                            factor_dfs.append(df)
-                            logger.info(
-                                f"Factor data from {exp.hypothesis.concise_justification} is successfully generated."
-                            )
-                        else:
-                            logger.warning(f"Factor data from {exp.hypothesis.concise_justification} is not generated.")
+                        factor_dfs.append(df)
+                        logger.info(
+                            f"Factor data from {exp.hypothesis.concise_justification} is successfully generated."
+                        )
                     else:
                         error_message += f"Factor data from {exp.hypothesis.concise_justification} is not generated because of {message}"
                         logger.warning(
